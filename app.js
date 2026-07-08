@@ -2,12 +2,19 @@ const fileInput = document.getElementById("fileInput");
 const previewContainer = document.getElementById("previewContainer");
 const metadataList = document.getElementById("metadataList");
 
+let activeObjectUrl = null;
+
 fileInput.addEventListener("change", handleFileSelect);
 
 function handleFileSelect(event) {
   const file = event.target.files?.[0];
 
   if (!file) return;
+
+  if (activeObjectUrl) {
+    URL.revokeObjectURL(activeObjectUrl);
+    activeObjectUrl = null;
+  }
 
   previewContainer.innerHTML = '<p class="placeholder">Loading preview...</p>';
   metadataList.innerHTML = '<p class="placeholder">Reading metadata...</p>';
@@ -42,6 +49,7 @@ function analyzeFile(file) {
 
 function renderImageMetadata(file, basicRows) {
   const objectUrl = URL.createObjectURL(file);
+  activeObjectUrl = objectUrl;
 
   previewContainer.innerHTML = "";
   const previewImg = document.createElement("img");
@@ -50,60 +58,76 @@ function renderImageMetadata(file, basicRows) {
   previewContainer.appendChild(previewImg);
 
   const image = new Image();
+
+  let completedSteps = 0;
+  const totalSteps = 2;
+
+  function finalize() {
+    completedSteps += 1;
+
+    if (completedSteps >= totalSteps) {
+      renderMetadataRows(basicRows);
+
+      if (activeObjectUrl === objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        activeObjectUrl = null;
+      }
+    }
+  }
+
   image.onload = function () {
     basicRows.push({ label: "Width", value: `${this.naturalWidth}px` });
     basicRows.push({ label: "Height", value: `${this.naturalHeight}px` });
+    finalize();
+  };
 
-    EXIF.getData(file, function () {
-      const make = EXIF.getTag(this, "Make");
-      const model = EXIF.getTag(this, "Model");
-      const dateTimeOriginal =
-        EXIF.getTag(this, "DateTimeOriginal") ||
-        EXIF.getTag(this, "DateTimeDigitized") ||
-        EXIF.getTag(this, "DateTime");
-
-      const gpsLat = EXIF.getTag(this, "GPSLatitude");
-      const gpsLng = EXIF.getTag(this, "GPSLongitude");
-      const gpsLatRef = EXIF.getTag(this, "GPSLatitudeRef");
-      const gpsLngRef = EXIF.getTag(this, "GPSLongitudeRef");
-
-      basicRows.push({
-        label: "Camera make",
-        value: make || "Not available",
-      });
-      basicRows.push({
-        label: "Camera model",
-        value: model || "Not available",
-      });
-      basicRows.push({
-        label: "Capture date",
-        value: dateTimeOriginal || "Not available",
-      });
-
-      if (gpsLat && gpsLng) {
-        const lat = convertDMSToDecimal(gpsLat, gpsLatRef);
-        const lng = convertDMSToDecimal(gpsLng, gpsLngRef);
-        basicRows.push({
-          label: "GPS",
-          value: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
-        });
-      } else {
-        basicRows.push({
-          label: "GPS",
-          value: "Not available",
-        });
-      }
-
-      renderMetadataRows(basicRows);
-      URL.revokeObjectURL(objectUrl);
-    });
+  image.onerror = function () {
+    previewContainer.innerHTML = '<p class="placeholder">The image could not be previewed.</p>';
+    finalize();
   };
 
   image.src = objectUrl;
+
+  if (typeof EXIF === "undefined" || typeof EXIF.getData !== "function") {
+    finalize();
+    return;
+  }
+
+  EXIF.getData(image, function () {
+    const make = EXIF.getTag(this, "Make");
+    const model = EXIF.getTag(this, "Model");
+    const dateTimeOriginal =
+      EXIF.getTag(this, "DateTimeOriginal") ||
+      EXIF.getTag(this, "DateTimeDigitized") ||
+      EXIF.getTag(this, "DateTime");
+
+    const gpsLat = EXIF.getTag(this, "GPSLatitude");
+    const gpsLng = EXIF.getTag(this, "GPSLongitude");
+    const gpsLatRef = EXIF.getTag(this, "GPSLatitudeRef");
+    const gpsLngRef = EXIF.getTag(this, "GPSLongitudeRef");
+
+    basicRows.push({ label: "Camera make", value: make || "Not available" });
+    basicRows.push({ label: "Camera model", value: model || "Not available" });
+    basicRows.push({ label: "Capture date", value: dateTimeOriginal || "Not available" });
+
+    if (gpsLat && gpsLng) {
+      const lat = convertDMSToDecimal(gpsLat, gpsLatRef);
+      const lng = convertDMSToDecimal(gpsLng, gpsLngRef);
+      basicRows.push({
+        label: "GPS",
+        value: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+      });
+    } else {
+      basicRows.push({ label: "GPS", value: "Not available" });
+    }
+
+    finalize();
+  });
 }
 
 function renderPdfMetadata(file, basicRows) {
   const objectUrl = URL.createObjectURL(file);
+  activeObjectUrl = objectUrl;
 
   previewContainer.innerHTML = "";
   const iframe = document.createElement("iframe");
@@ -112,7 +136,6 @@ function renderPdfMetadata(file, basicRows) {
   previewContainer.appendChild(iframe);
 
   renderMetadataRows(basicRows);
-  URL.revokeObjectURL(objectUrl);
 }
 
 function renderMetadataRows(rows) {
