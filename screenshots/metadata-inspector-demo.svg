@@ -1,0 +1,27 @@
+
+<!-- filepath: /Users/eren/Documents/JavaScript/File MetaData Inspector/screenshots/metadata-inspector-demo.svg -->
+<svg width="1400" height="900" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1400" height="900" fill="#0f172a"/>
+  <rect x="40" y="40" width="1320" height="820" rx="24" fill="#111827" stroke="#1f2937" stroke-width="2"/>
+  <rect x="80" y="90" width="1240" height="120" rx="18" fill="#1f2937"/>
+  <text x="120" y="145" fill="#38bdf8" font-size="26" font-family="Arial, sans-serif">File Metadata Inspector</text>
+  <text x="120" y="178" fill="#9ca3af" font-size="20" font-family="Arial, sans-serif">Upload a file and inspect its metadata</text>
+
+  <rect x="90" y="250" width="500" height="480" rx="22" fill="#1f2937" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="120" y="290" width="440" height="220" rx="16" fill="#0f172a" stroke="#374151"/>
+  <circle cx="340" cy="400" r="70" fill="#38bdf8" opacity="0.3"/>
+  <path d="M290 430 L320 390 L350 410 L385 365 L430 430 Z" fill="#38bdf8"/>
+  <text x="140" y="560" fill="#f9fafb" font-size="26" font-family="Arial, sans-serif">Choose a file</text>
+  <text x="140" y="596" fill="#9ca3af" font-size="18" font-family="Arial, sans-serif">PNG, JPG, PDF and more</text>
+
+  <rect x="650" y="250" width="600" height="480" rx="22" fill="#1f2937" stroke="#1f2937"/>
+  <rect x="680" y="280" width="540" height="240" rx="16" fill="#0f172a" stroke="#374151"/>
+  <rect x="710" y="310" width="180" height="120" rx="12" fill="#38bdf8" opacity="0.25"/>
+  <rect x="910" y="310" width="280" height="18" rx="9" fill="#374151"/>
+  <rect x="910" y="345" width="240" height="14" rx="7" fill="#374151"/>
+  <rect x="910" y="380" width="250" height="14" rx="7" fill="#374151"/>
+  <rect x="710" y="460" width="500" height="12" rx="6" fill="#374151"/>
+  <rect x="710" y="490" width="430" height="12" rx="6" fill="#374151"/>
+  <rect x="710" y="520" width="470" height="12" rx="6" fill="#374151"/>
+  <rect x="710" y="550" width="410" height="12" rx="6" fill="#374151"/>
+</svg>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>File Metadata Inspector</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exif-js/2.3.6/exif.min.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Browser + EXIF Metadata Tool</p>
+          <h1>File Metadata Inspector</h1>
+          <p class="subtitle">
+            Upload an image or PDF and view file details like size, type, dimensions,
+            modification date, and EXIF camera/GPS data.
+          </p>
+        </div>
+      </header>
+
+      <main class="content-grid">
+        <section class="card upload-card">
+          <label class="upload-box" for="fileInput">
+            <div class="upload-icon">⬆</div>
+            <h2>Choose a file</h2>
+            <p>Supports images (JPG, PNG, WEBP, GIF, TIFF) and PDF files</p>
+            <input type="file" id="fileInput" accept="image/*,.pdf" />
+          </label>
+
+          <div class="hint">
+            The app uses the Browser File API for basic metadata and EXIF.js for image details.
+          </div>
+        </section>
+
+        <section class="card result-card">
+          <div id="previewContainer" class="preview-area">
+            <p class="placeholder">No file selected yet.</p>
+          </div>
+
+          <div class="metadata-panel">
+            <h3>Metadata</h3>
+            <div id="metadataList" class="metadata-list">
+              <p class="placeholder">Upload a file to see details.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

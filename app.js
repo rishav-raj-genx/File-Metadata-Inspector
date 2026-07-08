@@ -1,0 +1,171 @@
+const fileInput = document.getElementById("fileInput");
+const previewContainer = document.getElementById("previewContainer");
+const metadataList = document.getElementById("metadataList");
+
+fileInput.addEventListener("change", handleFileSelect);
+
+function handleFileSelect(event) {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  previewContainer.innerHTML = '<p class="placeholder">Loading preview...</p>';
+  metadataList.innerHTML = '<p class="placeholder">Reading metadata...</p>';
+
+  analyzeFile(file);
+}
+
+function analyzeFile(file) {
+  const basicRows = [
+    { label: "File name", value: file.name },
+    { label: "File size", value: formatBytes(file.size) },
+    { label: "MIME type", value: file.type || "Unknown" },
+    {
+      label: "Modified date",
+      value: file.lastModified ? formatDate(file.lastModified) : "Not available",
+    },
+    {
+      label: "Created date",
+      value: file.lastModifiedDate ? formatDate(file.lastModifiedDate.getTime()) : "Not available in browser File API",
+    },
+  ];
+
+  if (file.type.startsWith("image/")) {
+    renderImageMetadata(file, basicRows);
+  } else if (file.type === "application/pdf") {
+    renderPdfMetadata(file, basicRows);
+  } else {
+    previewContainer.innerHTML = '<p class="placeholder">Preview is not available for this file type.</p>';
+    renderMetadataRows(basicRows);
+  }
+}
+
+function renderImageMetadata(file, basicRows) {
+  const objectUrl = URL.createObjectURL(file);
+
+  previewContainer.innerHTML = "";
+  const previewImg = document.createElement("img");
+  previewImg.src = objectUrl;
+  previewImg.alt = file.name;
+  previewContainer.appendChild(previewImg);
+
+  const image = new Image();
+  image.onload = function () {
+    basicRows.push({ label: "Width", value: `${this.naturalWidth}px` });
+    basicRows.push({ label: "Height", value: `${this.naturalHeight}px` });
+
+    EXIF.getData(file, function () {
+      const make = EXIF.getTag(this, "Make");
+      const model = EXIF.getTag(this, "Model");
+      const dateTimeOriginal =
+        EXIF.getTag(this, "DateTimeOriginal") ||
+        EXIF.getTag(this, "DateTimeDigitized") ||
+        EXIF.getTag(this, "DateTime");
+
+      const gpsLat = EXIF.getTag(this, "GPSLatitude");
+      const gpsLng = EXIF.getTag(this, "GPSLongitude");
+      const gpsLatRef = EXIF.getTag(this, "GPSLatitudeRef");
+      const gpsLngRef = EXIF.getTag(this, "GPSLongitudeRef");
+
+      basicRows.push({
+        label: "Camera make",
+        value: make || "Not available",
+      });
+      basicRows.push({
+        label: "Camera model",
+        value: model || "Not available",
+      });
+      basicRows.push({
+        label: "Capture date",
+        value: dateTimeOriginal || "Not available",
+      });
+
+      if (gpsLat && gpsLng) {
+        const lat = convertDMSToDecimal(gpsLat, gpsLatRef);
+        const lng = convertDMSToDecimal(gpsLng, gpsLngRef);
+        basicRows.push({
+          label: "GPS",
+          value: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+        });
+      } else {
+        basicRows.push({
+          label: "GPS",
+          value: "Not available",
+        });
+      }
+
+      renderMetadataRows(basicRows);
+      URL.revokeObjectURL(objectUrl);
+    });
+  };
+
+  image.src = objectUrl;
+}
+
+function renderPdfMetadata(file, basicRows) {
+  const objectUrl = URL.createObjectURL(file);
+
+  previewContainer.innerHTML = "";
+  const iframe = document.createElement("iframe");
+  iframe.src = objectUrl;
+  iframe.title = file.name;
+  previewContainer.appendChild(iframe);
+
+  renderMetadataRows(basicRows);
+  URL.revokeObjectURL(objectUrl);
+}
+
+function renderMetadataRows(rows) {
+  metadataList.innerHTML = "";
+
+  if (!rows || rows.length === 0) {
+    metadataList.innerHTML = '<p class="placeholder">No metadata found.</p>';
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  rows.forEach((row) => {
+    const item = document.createElement("div");
+    item.className = "metadata-item";
+
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = row.label;
+
+    const value = document.createElement("span");
+    value.className = "value";
+    value.textContent = row.value;
+
+    item.appendChild(label);
+    item.appendChild(value);
+    fragment.appendChild(item);
+  });
+
+  metadataList.appendChild(fragment);
+}
+
+function formatBytes(bytes) {
+  if (bytes === 0) return "0 Bytes";
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
+}
+
+function formatDate(timestamp) {
+  return new Date(timestamp).toLocaleString();
+}
+
+function convertDMSToDecimal(dms, ref) {
+  const degrees = Number(dms[0]) || 0;
+  const minutes = Number(dms[1]) || 0;
+  const seconds = Number(dms[2]) || 0;
+
+  let decimal = degrees + minutes / 60 + seconds / 3600;
+
+  if (ref === "S" || ref === "W") {
+    decimal *= -1;
+  }
+
+  return decimal;
+}
