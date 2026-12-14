@@ -103,65 +103,82 @@ function renderImageMetadata(file, basicRows) {
 
   const image = new Image();
 
-  let completedSteps = 0;
-  const totalSteps = 2;
-
-  function finalize() {
-    completedSteps += 1;
-
-    if (completedSteps >= totalSteps) {
+  const readExifAndRender = () => {
+    if (typeof EXIF === "undefined" || typeof EXIF.getData !== "function") {
       renderMetadataRows(basicRows);
+      return;
     }
-  }
+
+    let rendered = false;
+    const timeoutId = setTimeout(() => {
+      if (!rendered) {
+        rendered = true;
+        renderMetadataRows(basicRows);
+      }
+    }, 1500);
+
+    try {
+      const started = EXIF.getData(file, function () {
+        if (rendered) return;
+        rendered = true;
+        clearTimeout(timeoutId);
+
+        const make = EXIF.getTag(this, "Make");
+        const model = EXIF.getTag(this, "Model");
+        const dateTimeOriginal =
+          EXIF.getTag(this, "DateTimeOriginal") ||
+          EXIF.getTag(this, "DateTimeDigitized") ||
+          EXIF.getTag(this, "DateTime");
+
+        const gpsLat = EXIF.getTag(this, "GPSLatitude");
+        const gpsLng = EXIF.getTag(this, "GPSLongitude");
+        const gpsLatRef = EXIF.getTag(this, "GPSLatitudeRef");
+        const gpsLngRef = EXIF.getTag(this, "GPSLongitudeRef");
+
+        basicRows.push({ label: "Camera make", value: make || "Not available" });
+        basicRows.push({ label: "Camera model", value: model || "Not available" });
+        basicRows.push({ label: "Capture date", value: dateTimeOriginal || "Not available" });
+
+        if (gpsLat && gpsLng) {
+          const lat = convertDMSToDecimal(gpsLat, gpsLatRef);
+          const lng = convertDMSToDecimal(gpsLng, gpsLngRef);
+          basicRows.push({
+            label: "GPS",
+            value: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+          });
+        } else {
+          basicRows.push({ label: "GPS", value: "Not available" });
+        }
+
+        renderMetadataRows(basicRows);
+      });
+
+      if (started === false && !rendered) {
+        rendered = true;
+        clearTimeout(timeoutId);
+        renderMetadataRows(basicRows);
+      }
+    } catch {
+      if (!rendered) {
+        rendered = true;
+        clearTimeout(timeoutId);
+        renderMetadataRows(basicRows);
+      }
+    }
+  };
 
   image.onload = function () {
     basicRows.push({ label: "Width", value: `${this.naturalWidth}px` });
     basicRows.push({ label: "Height", value: `${this.naturalHeight}px` });
-    finalize();
+    readExifAndRender();
   };
 
   image.onerror = function () {
     previewContainer.innerHTML = '<p class="placeholder">The image could not be previewed.</p>';
-    finalize();
+    readExifAndRender();
   };
 
   image.src = objectUrl;
-
-  if (typeof EXIF === "undefined" || typeof EXIF.getData !== "function") {
-    finalize();
-    return;
-  }
-
-  EXIF.getData(image, function () {
-    const make = EXIF.getTag(this, "Make");
-    const model = EXIF.getTag(this, "Model");
-    const dateTimeOriginal =
-      EXIF.getTag(this, "DateTimeOriginal") ||
-      EXIF.getTag(this, "DateTimeDigitized") ||
-      EXIF.getTag(this, "DateTime");
-
-    const gpsLat = EXIF.getTag(this, "GPSLatitude");
-    const gpsLng = EXIF.getTag(this, "GPSLongitude");
-    const gpsLatRef = EXIF.getTag(this, "GPSLatitudeRef");
-    const gpsLngRef = EXIF.getTag(this, "GPSLongitudeRef");
-
-    basicRows.push({ label: "Camera make", value: make || "Not available" });
-    basicRows.push({ label: "Camera model", value: model || "Not available" });
-    basicRows.push({ label: "Capture date", value: dateTimeOriginal || "Not available" });
-
-    if (gpsLat && gpsLng) {
-      const lat = convertDMSToDecimal(gpsLat, gpsLatRef);
-      const lng = convertDMSToDecimal(gpsLng, gpsLngRef);
-      basicRows.push({
-        label: "GPS",
-        value: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
-      });
-    } else {
-      basicRows.push({ label: "GPS", value: "Not available" });
-    }
-
-    finalize();
-  });
 }
 
 function renderPdfMetadata(file, basicRows) {
