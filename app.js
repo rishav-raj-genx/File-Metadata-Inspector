@@ -1,10 +1,54 @@
 const fileInput = document.getElementById("fileInput");
+const sampleBtn = document.getElementById("sampleBtn");
 const previewContainer = document.getElementById("previewContainer");
 const metadataList = document.getElementById("metadataList");
 
 let activeObjectUrl = null;
 
 fileInput.addEventListener("change", handleFileSelect);
+sampleBtn.addEventListener("click", inspectSampleFile);
+
+function inspectSampleFile() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 480;
+  canvas.height = 320;
+  const ctx = canvas.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 480, 320);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(0.55, "#0284c7");
+  grad.addColorStop(1, "#6366f1");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 480, 320);
+
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.beginPath();
+  ctx.arc(360, 120, 72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 26px Inter, Arial, sans-serif";
+  ctx.fillText("Sample JPEG Image (480x320)", 48, 170);
+
+  canvas.toBlob(
+    (blob) => {
+      if (!blob) return;
+      const sampleFile = new File([blob], "sample-photo.jpg", {
+        type: "image/jpeg",
+        lastModified: Date.now(),
+      });
+      if (activeObjectUrl) {
+        URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = null;
+      }
+      previewContainer.innerHTML = '<p class="placeholder">Loading preview...</p>';
+      metadataList.innerHTML = '<p class="placeholder">Reading metadata...</p>';
+      analyzeFile(sampleFile);
+    },
+    "image/jpeg",
+    0.9
+  );
+}
 
 function handleFileSelect(event) {
   const file = event.target.files?.[0];
@@ -67,11 +111,6 @@ function renderImageMetadata(file, basicRows) {
 
     if (completedSteps >= totalSteps) {
       renderMetadataRows(basicRows);
-
-      if (activeObjectUrl === objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-        activeObjectUrl = null;
-      }
     }
   }
 

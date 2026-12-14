@@ -1,31 +1,49 @@
 # File Metadata Inspector
 
-A simple web app that lets you upload an image or PDF and view metadata using the Browser File API and EXIF.js.
+Client-side browser utility built with vanilla HTML5, CSS3, and JavaScript that inspects image and PDF file properties, dimensions, and embedded EXIF camera/GPS metadata without uploading files to a server.
 
-## Features
-- Upload image or PDF files
-- Show basic file info:
-  - file name
-  - file size
-  - MIME type
-  - modified date
-  - created date (if available from browser)
-- Show image dimensions
-- Show EXIF metadata for images:
-  - camera make
-  - camera model
-  - capture date
-  - GPS coordinates (if available)
+**Live Demo:** https://rishav-raj-genx.github.io/File-Metadata-Inspector/
+
+## Implemented Features
+
+- **File API Metadata:** Extracts file name, formatted byte size, MIME type, modified timestamp, and browser-exposed creation timestamp when available.
+- **Image Preview & Dimensions:** Displays uploaded images (`JPG`, `PNG`, `WEBP`, `GIF`, `TIFF`) and exact natural pixel dimensions (`Width × Height`), plus a one-click **Inspect Sample JPEG** button.
+- **EXIF Camera & GPS Parsing:** Uses `exif-js` (`2.3.0`) to extract camera make, camera model, capture timestamp, and DMS-to-decimal GPS coordinates when embedded.
+- **PDF Inline Preview:** Renders uploaded `.pdf` documents cleanly inside a preview frame alongside File API metadata.
+
+## Technology Stack
+
+- **Frontend:** Vanilla HTML5, CSS3 Grid/Flexbox, JavaScript (Browser File API, ObjectURL, Image)
+- **Libraries:** `exif-js` (`2.3.0` via Cloudflare CDN)
+- **Hosting:** GitHub Pages
+
+## Getting Started
+
+```bash
+git clone https://github.com/rishav-raj-genx/File-Metadata-Inspector.git
+cd File-Metadata-Inspector
+python3 -m http.server 8000
+```
+
+Then open [http://localhost:8000](http://localhost:8000).
 
 ## Project Structure
-- `index.html` - page structure
-- `styles.css` - styling
-- `app.js` - metadata logic
-- `screenshots/metadata-inspector-demo.svg` - demo screenshot placeholder
 
-## Setup
-1. Open the project folder.
-2. Start a simple local server:
-   ```bash
-   cd "/Users/eren/Documents/JavaScript/File MetaData Inspector"
-   python3 -m http.server 8000
+```text
+├── index.html
+├── styles.css
+├── app.js
+└── screenshots/
+    └── metadata-inspector-demo.svg
+```
+
+## Notes
+
+- All file reading stays local inside the browser.
+- Standard `lastModifiedDate` is deprecated in modern browsers; `Modified date` uses `file.lastModified`.
+- Canvas-generated images and stripped social-media photos do not contain EXIF camera/GPS tags.
+- Verified via `node --check app.js` and live browser checks; no automated test suite is included.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
